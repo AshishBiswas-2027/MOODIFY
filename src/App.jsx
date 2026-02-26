@@ -1,7 +1,7 @@
 
 
 import "./App.css";
-import FaceExpression from "./features/Expression/components/FaceExpression";
+import FaceExpression from "./features/expression/components/FaceExpression";
 
 function App() {
   

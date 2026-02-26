@@ -41,33 +41,83 @@ export default function FaceExpression() {
       performance.now(),
     );
 
-    if (results.faceBlendshapes?.length > 0) {
-      const blendshapes = results.faceBlendshapes[0].categories;
+    if (!results.faceBlendshapes?.length) return;
 
-      const getScore = (name) =>
-        blendshapes.find((b) => b.categoryName === name)?.score || 0;
+    const blendshapes = results.faceBlendshapes[0].categories;
 
-      const smileLeft = getScore("mouthSmileLeft");
-      const smileRight = getScore("mouthSmileRight");
-      const jawOpen = getScore("jawOpen");
-      const browUp = getScore("browInnerUp");
-      const frownLeft = getScore("mouthFrownLeft");
-      const frownRight = getScore("mouthFrownRight");
+    const get = (name) =>
+      blendshapes.find((b) => b.categoryName === name)?.score || 0;
 
-      console.log(getScore("mouthFrownLeft"));
+    // 🔥 Collect MANY facial signals
+    const signals = {
+      smileL: get("mouthSmileLeft"),
+      smileR: get("mouthSmileRight"),
+      frownL: get("mouthFrownLeft"),
+      frownR: get("mouthFrownRight"),
+      jawOpen: get("jawOpen"),
+      browUp: get("browInnerUp"),
+      browDownL: get("browDownLeft"),
+      browDownR: get("browDownRight"),
+      cheekRaiseL: get("cheekPuff"),
+      eyeWideL: get("eyeWideLeft"),
+      eyeWideR: get("eyeWideRight"),
+      eyeSquintL: get("eyeSquintLeft"),
+      eyeSquintR: get("eyeSquintRight"),
+      mouthPressL: get("mouthPressLeft"),
+      mouthPressR: get("mouthPressRight"),
+    };
 
-      let currentExpression = "Neutral";
+    // 🔥 Compute emotion scores (weighted)
+    const scores = {
+      happy:
+        (signals.smileL + signals.smileR) * 0.6 +
+        (signals.cheekRaiseL || 0) * 0.4,
 
-      if (smileLeft > 0.5 && smileRight > 0.5) {
-        currentExpression = "Happy 😄";
-      } else if (jawOpen > 0.2 && browUp > 0.2) {
-        currentExpression = "Surprised 😲";
-      } else if (frownLeft > 0.0001 && frownRight > 0.0001) {
-        currentExpression = "Sad 😢";
+      surprised:
+        signals.jawOpen * 0.5 +
+        (signals.eyeWideL + signals.eyeWideR) * 0.5 +
+        signals.browUp * 0.3,
+
+      sad:
+        (signals.frownL + signals.frownR) * 0.6 +
+        (signals.browDownL + signals.browDownR) * 0.4,
+
+      angry:
+        (signals.browDownL + signals.browDownR) * 0.6 +
+        (signals.mouthPressL + signals.mouthPressR) * 0.4 +
+        (signals.eyeSquintL + signals.eyeSquintR) * 0.3,
+
+      relaxed:
+        (signals.eyeSquintL + signals.eyeSquintR) * 0.4 +
+        (signals.smileL + signals.smileR) * 0.2,
+
+      confused:
+        signals.browUp * 0.4 + (signals.eyeWideL + signals.eyeWideR) * 0.3,
+    };
+
+    // 🔥 pick strongest mood
+    let mood = "Neutral";
+    let maxScore = 0.25; // minimum confidence
+
+    Object.entries(scores).forEach(([key, value]) => {
+      if (value > maxScore) {
+        maxScore = value;
+        mood = key;
       }
+    });
 
-      setExpression(currentExpression);
-    }
+    // 🔥 pretty labels (for UI + music mapping)
+    const moodMap = {
+      happy: "Happy 😄",
+      sad: "Sad 😢",
+      surprised: "Surprised 😲",
+      angry: "Angry 😠",
+      relaxed: "Relaxed 😌",
+      confused: "Confused 😕",
+      Neutral: "Neutral 😐",
+    };
+
+    setExpression(moodMap[mood] || "Neutral 😐");
   };
 
   useEffect(() => {
